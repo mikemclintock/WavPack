@@ -295,7 +295,8 @@ uint32_t log2buffer (int32_t *samples, uint32_t num_samples, int limit)
     int dbits;
 
     while (num_samples--) {
-        avalue = abs (*samples++);
+        avalue = (*samples < 0) ? 0U - (uint32_t) *samples : (uint32_t) *samples;
+        samples++;
 
         if ((avalue += avalue >> 9) < (1 << 8)) {
             dbits = nbits_table [avalue];
@@ -327,7 +328,7 @@ uint32_t log2buffer (int32_t *samples, uint32_t num_samples, int limit)
 
 int wp_log2s (int32_t value)
 {
-    return (value < 0) ? -wp_log2 (-value) : wp_log2 (value);
+    return (value < 0) ? -wp_log2 (0U - (uint32_t) value) : wp_log2 ((uint32_t) value);
 }
 
 // This function returns the original integer represented by the supplied
