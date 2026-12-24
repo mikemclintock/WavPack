@@ -313,7 +313,8 @@ int debug_logging_mode;
 
 static int overwrite_all, no_overwrite, num_files, file_index, copy_time, quiet_mode, verify_mode, delete_source,
     no_utf8_convert, set_console_title, allow_huge_tags, quantize_bits, quantize_round, import_id3,
-    raw_pcm_skip_bytes_begin, raw_pcm_skip_bytes_end, worker_threads;
+    worker_threads;
+static int64_t raw_pcm_skip_bytes_begin, raw_pcm_skip_bytes_end;
 
 static int num_channels_order;
 static unsigned char channel_order [18];
@@ -486,17 +487,18 @@ int main (int argc, char **argv)
             else if (!strcmp (long_option, "write-binary-tag"))         // --write-binary-tag
                 tag_next_arg = 2;
             else if (!strncmp (long_option, "raw-pcm-skip", 12)) {      // --raw-pcm-skip
-                raw_pcm_skip_bytes_begin = strtol (long_param, &long_param, 10);
+                raw_pcm_skip_bytes_begin = strtoll (long_param, &long_param, 10);
 
                 if (*long_param == ',')
-                    raw_pcm_skip_bytes_end = strtol (++long_param, &long_param, 10);
+                    raw_pcm_skip_bytes_end = strtoll (++long_param, &long_param, 10);
 
-                if (*long_param || raw_pcm_skip_bytes_begin < 0 || raw_pcm_skip_bytes_end < 0) {
+                if (*long_param || raw_pcm_skip_bytes_begin < 0 || raw_pcm_skip_bytes_end < 0 ||
+                    raw_pcm_skip_bytes_begin > INT64_MAX - raw_pcm_skip_bytes_end) {
                     error_line ("syntax error in raw-pcm-skip specification!");
                     ++error_count;
                 }
 
-                error_line ("raw_pcm_skip = %d, %d bytes", raw_pcm_skip_bytes_begin, raw_pcm_skip_bytes_end);
+                error_line ("raw_pcm_skip = %lld, %lld bytes", (long long) raw_pcm_skip_bytes_begin, (long long) raw_pcm_skip_bytes_end);
             }
             else if (!strncmp (long_option, "raw-pcm", 7)) {            // --raw-pcm & --raw-pcm-ex
                 int extended = !strncmp (long_option, "raw-pcm-ex", 10);
@@ -1995,7 +1997,7 @@ static int pack_file (char *infilename, char *outfilename, char *out2filename, c
         }
     }
     else if (raw_pcm_skip_bytes_begin) {          // if raw pcm mode and bytes to skip, do that here
-        int bytes_to_skip = raw_pcm_skip_bytes_begin;
+        int64_t bytes_to_skip = raw_pcm_skip_bytes_begin;
         char dummy [256];
 
         while (bytes_to_skip) {
